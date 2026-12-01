@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 11,
-  "publishedAt": "2026-11-23T00:00:00.000Z",
-  "revision": "a512d409683c09402a3596b952baf30998b10dce019ecc9a6db8570036eb4861",
+  "catalogVersion": 12,
+  "publishedAt": "2026-12-01T00:00:00.000Z",
+  "revision": "2c021e32ab6601216265ca4728306e2b01f012b43d2ef53f1da90b83d2408887",
   "models": {
     "claude": {
       "standard": [
@@ -705,15 +705,15 @@
         },
         {
           "modelId": "gemini-4-carbon",
-          "inputCostPerMillionTokens": 2,
-          "outputCostPerMillionTokens": 10,
-          "cacheReadCostPerMillionTokens": 0.1
+          "inputCostPerMillionTokens": 4,
+          "outputCostPerMillionTokens": 20,
+          "cacheReadCostPerMillionTokens": 0.2
         },
         {
           "modelId": "gemini-4-argon",
-          "inputCostPerMillionTokens": 2,
-          "outputCostPerMillionTokens": 10,
-          "cacheReadCostPerMillionTokens": 0.1
+          "inputCostPerMillionTokens": 4,
+          "outputCostPerMillionTokens": 20,
+          "cacheReadCostPerMillionTokens": 0.2
         },
         {
           "modelId": "gemini-3.8-flash",
