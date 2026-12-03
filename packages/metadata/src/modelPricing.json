@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 12,
-  "publishedAt": "2026-12-01T00:00:00.000Z",
-  "revision": "2c021e32ab6601216265ca4728306e2b01f012b43d2ef53f1da90b83d2408887",
+  "catalogVersion": 13,
+  "publishedAt": "2026-12-03T00:00:00.000Z",
+  "revision": "b0703d728604ba04810571a0b9f8daa08ffa906563c62721efe9aa62c30c8f1e",
   "models": {
     "claude": {
       "standard": [
@@ -311,15 +311,15 @@
         },
         {
           "modelId": "gpt-5.6-sol",
-          "inputCostPerMillionTokens": 4,
-          "outputCostPerMillionTokens": 20,
-          "cacheReadCostPerMillionTokens": 0.4,
-          "cacheCreateCostPerMillionTokens": 5,
-          "inputCostPerMillionTokensAboveThreshold": 8,
-          "outputCostPerMillionTokensAboveThreshold": 30,
-          "cacheReadCostPerMillionTokensAboveThreshold": 0.8,
+          "inputCostPerMillionTokens": 5,
+          "outputCostPerMillionTokens": 30,
+          "cacheReadCostPerMillionTokens": 0.5,
+          "cacheCreateCostPerMillionTokens": 6.25,
+          "inputCostPerMillionTokensAboveThreshold": 10,
+          "outputCostPerMillionTokensAboveThreshold": 45,
+          "cacheReadCostPerMillionTokensAboveThreshold": 1,
           "tieredPricingThresholdTokens": 272000,
-          "cacheCreateCostPerMillionTokensAboveThreshold": 10,
+          "cacheCreateCostPerMillionTokensAboveThreshold": 12.5,
           "aliases": [
             "gpt-5.6"
           ]
@@ -572,15 +572,15 @@
         },
         {
           "modelId": "gpt-5.6-sol",
-          "inputCostPerMillionTokens": 8,
-          "outputCostPerMillionTokens": 40,
-          "cacheReadCostPerMillionTokens": 0.8,
-          "cacheCreateCostPerMillionTokens": 10,
-          "inputCostPerMillionTokensAboveThreshold": 16,
-          "outputCostPerMillionTokensAboveThreshold": 60,
-          "cacheReadCostPerMillionTokensAboveThreshold": 1.6,
+          "inputCostPerMillionTokens": 10,
+          "outputCostPerMillionTokens": 60,
+          "cacheReadCostPerMillionTokens": 1,
+          "cacheCreateCostPerMillionTokens": 12.5,
+          "inputCostPerMillionTokensAboveThreshold": 20,
+          "outputCostPerMillionTokensAboveThreshold": 90,
+          "cacheReadCostPerMillionTokensAboveThreshold": 2,
           "tieredPricingThresholdTokens": 272000,
-          "cacheCreateCostPerMillionTokensAboveThreshold": 20,
+          "cacheCreateCostPerMillionTokensAboveThreshold": 25,
           "aliases": [
             "gpt-5.6"
           ]
@@ -759,26 +759,10 @@
           "cacheReadCostPerMillionTokens": 0.05
         },
         {
-          "modelId": "gemini-2.5-pro",
-          "inputCostPerMillionTokens": 1.25,
-          "outputCostPerMillionTokens": 10,
-          "cacheReadCostPerMillionTokens": 0.125,
-          "inputCostPerMillionTokensAboveThreshold": 2.5,
-          "outputCostPerMillionTokensAboveThreshold": 15,
-          "cacheReadCostPerMillionTokensAboveThreshold": 0.25,
-          "cacheCreateCostPerMillionTokensAboveThreshold": 0.25
-        },
-        {
           "modelId": "gemini-2.5-flash-lite",
           "inputCostPerMillionTokens": 0.1,
           "outputCostPerMillionTokens": 0.4,
           "cacheReadCostPerMillionTokens": 0.01
-        },
-        {
-          "modelId": "gemini-2.5-flash",
-          "inputCostPerMillionTokens": 0.3,
-          "outputCostPerMillionTokens": 2.5,
-          "cacheReadCostPerMillionTokens": 0.03
         }
       ]
     }
