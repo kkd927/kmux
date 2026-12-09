@@ -35,6 +35,32 @@ describe("Agent terminal readiness", () => {
       classify("codex", `Earlier output mentioned esc to interrupt)\n${screen}`)
     ).toEqual({ state: "ready" });
   });
+  it("recognizes the Codex 0.174 agents footer on wide and narrow terminals", () => {
+    for (const footer of [
+      "← for agents · ? for shortcuts        ⚠ 1 warning · f2 to view",
+      "← for agents        ⚠ 1 warning"
+    ]) {
+      const screen = `› Ask Codex to do anything\ngpt-5.4 · /tmp/project\n${footer}`;
+      expect(classify("codex", screen)).toEqual({ state: "ready" });
+      expect(classify("codex", `${screen}\nWaiting for permission`)).toBeNull();
+      expect(
+        classify(
+          "codex",
+          screen.replace("/tmp/project", "/tmp/project-\n abc/work")
+        )
+      ).toEqual({ state: "ready" });
+      expect(
+        classify(
+          "codex",
+          screen.replace(
+            "/tmp/project",
+            "/tmp/project\n Waiting for permission"
+          )
+        )
+      ).toBeNull();
+    }
+  });
+
   it("requires a running Agent and distinguishes a shell startup failure", () => {
     expect(
       classify(

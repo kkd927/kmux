@@ -28,6 +28,7 @@ import {
   KMUX_PROFILE_LOG_PATH_ENV,
   isSmoothnessProfileLogPathAllowed
 } from "../shared/smoothnessProfile";
+import { prepareCliSessionFile } from "./cliSessionFile";
 
 export interface PtyHostLaunchOptions {
   cwd: string;
@@ -117,6 +118,13 @@ export class PtyHostManager extends EventEmitter {
   >();
   private readonly queuedRequests = new Map<Id, PtyRequest[]>();
   private readonly queuedInputRequests = new Map<Id, PtyRequest[]>();
+  private readonly sessionCredentials = new Map<
+    Id,
+    {
+      token: string;
+      file: ReturnType<typeof prepareCliSessionFile>;
+    }
+  >();
   private readonly sessionRefs = new Map<Id, TerminalSessionRef>();
   private readonly sessionPids = new Map<Id, number>();
   private readonly pendingSessionPids = new Map<
@@ -216,6 +224,20 @@ export class PtyHostManager extends EventEmitter {
     this.child = child;
 
     child.on("message", (event: PtyEvent) => {
+      if (this.child !== child && event.type !== "shutdown:ack") return;
+      if (event.type === "exit" || event.type === "error") {
+        const id =
+          event.type === "exit" ? event.payload.sessionId : event.sessionId;
+        const generation = id && this.sessionRefs.get(id);
+        if (
+          generation &&
+          event.runtimeEpoch &&
+          generation.epoch !== event.runtimeEpoch
+        ) {
+          return;
+        }
+        if (id) this.revokeSessionCredential(id);
+      }
       if (event.type === "diagnostics.batch") {
         this.emit("diagnostics", event.records satisfies DiagnosticsRecord[]);
         return;
@@ -265,7 +287,11 @@ export class PtyHostManager extends EventEmitter {
           );
           return;
         }
-        if (event.outcome !== "input-observed") {
+        if (
+          event.outcome !== "input-observed" &&
+          this.sessionRefs.get(event.sessionId)?.epoch === event.runtimeEpoch
+        ) {
+          this.revokeSessionCredential(event.sessionId);
           this.sessionRefs.delete(event.sessionId);
           this.exitedSessions.delete(event.sessionId);
           this.rejectCommandExitWaiters(event.sessionId);
@@ -342,11 +368,12 @@ export class PtyHostManager extends EventEmitter {
 
     child.on("exit", () => {
       const expectedExit = this.expectedExits.has(child);
-      const lostSessions = expectedExit
-        ? []
-        : [...this.sessionRefs.values()]
-            .filter((session) => !this.exitedSessions.has(session.sessionId))
-            .map((session) => ({ ...session }));
+      const lostSessions =
+        expectedExit || this.child !== child
+          ? []
+          : [...this.sessionRefs.values()]
+              .filter((session) => !this.exitedSessions.has(session.sessionId))
+              .map((session) => ({ ...session }));
       this.expectedExits.delete(child);
       const pendingStop = this.pendingStop;
       if (pendingStop?.child === child) {
@@ -513,7 +540,22 @@ export class PtyHostManager extends EventEmitter {
     pendingStop.resolve();
   }
 
+  authenticatedSessionId(token: string): Id | undefined {
+    for (const [id, credential] of this.sessionCredentials) {
+      if (credential.token === token) return id;
+    }
+    return undefined;
+  }
+
+  private revokeSessionCredential(id: Id): void {
+    const credential = this.sessionCredentials.get(id);
+    this.sessionCredentials.delete(id);
+    credential?.file?.close();
+  }
+
   private clearRuntimeState(): void {
+    for (const id of this.sessionCredentials.keys())
+      this.revokeSessionCredential(id);
     this.readySessions.clear();
     this.inputReadySessions.clear();
     this.exitedSessions.clear();
@@ -569,7 +611,7 @@ export class PtyHostManager extends EventEmitter {
       this.start(this.lastStartEnv);
       child = this.child;
     }
-    if (!child) {
+    if (!child || (message.type === "spawn" && this.intentionallyStopped)) {
       this.reportRequestDeliveryFailure(
         message,
         "pty-host IPC channel is not available"
@@ -577,7 +619,32 @@ export class PtyHostManager extends EventEmitter {
       return;
     }
 
+    if (
+      message.type === "close" &&
+      message.expectedRuntimeEpoch === undefined
+    ) {
+      this.revokeSessionCredential(message.sessionId);
+    }
     try {
+      if (message.type === "spawn") {
+        const { spec } = message;
+        this.revokeSessionCredential(spec.sessionId);
+        const token = spec.env?.KMUX_AUTH_TOKEN;
+        if (!spec.historyOnly && token) {
+          const file = prepareCliSessionFile(
+            message.shellLaunchPolicy.hookEnv.KMUX_SOCKET_PATH,
+            token
+          );
+          this.sessionCredentials.set(spec.sessionId, { token, file });
+          message = {
+            ...message,
+            spec: {
+              ...spec,
+              env: { ...spec.env, KMUX_CLI_SESSION_FILE: file?.path ?? "" }
+            }
+          };
+        }
+      }
       child.postMessage(message);
       if (message.type === "spawn") {
         this.exitedSessions.delete(message.spec.sessionId);
@@ -595,6 +662,7 @@ export class PtyHostManager extends EventEmitter {
       }
     } catch (error) {
       if (message.type === "spawn") {
+        this.revokeSessionCredential(message.spec.sessionId);
         this.sessionRefs.delete(message.spec.sessionId);
         this.exitedSessions.delete(message.spec.sessionId);
       } else if (

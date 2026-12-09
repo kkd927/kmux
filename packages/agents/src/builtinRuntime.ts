@@ -47,6 +47,7 @@ import { createAgentProcessMatcher } from "./processDetection";
 import { normalizeAgentScopeSettings } from "./settings";
 import { classifyAgentTerminalSnapshot } from "./terminalReadiness";
 import type { AgentTerminalReadiness } from "./contracts";
+export { formatLocalAgentCommand } from "./localAgentCommand";
 export { createAgentModelCatalog } from "./modelCatalog";
 
 const composition = createBuiltinAgentComposition();

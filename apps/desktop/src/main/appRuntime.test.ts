@@ -1034,6 +1034,12 @@ describe("app runtime restore", () => {
     expect(snapshot.sessions[sessionId]).not.toHaveProperty("runtimeEpoch");
     expect(snapshot.sessions[sessionId]).not.toHaveProperty("sequence");
     expect(spawnMessage.spec.runtimeEpoch).toMatch(/^epoch_/);
+    expect(spawnMessage.spec.env.KMUX_AUTH_TOKEN).toBe(
+      runtime.getState().sessions[sessionId].authToken
+    );
+    expect(spawnMessage.spec.env.KMUX_AUTH_TOKEN).not.toBe(
+      snapshot.sessions[sessionId].authToken
+    );
     expect(spawnMessage.spec.launch).toMatchObject({
       cwd: "/tmp/project",
       initialInput: "codex resume codex-session\r",

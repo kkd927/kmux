@@ -3,6 +3,7 @@ import { realpathSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import {
   classifyBuiltinAgentTerminalReadiness,
+  formatLocalAgentCommand,
   listBuiltinProcessMatchers,
   normalizeBuiltinAgentScopeSettings,
   prepareBuiltinAgentWorkspaceTrust,
@@ -15,7 +16,6 @@ import { formatUint64Decimal, makeId } from "@kmux/proto";
 import {
   decodeLocalPath,
   defaultNewSurfaceCwd,
-  formatAgentCommandForShell,
   locatedPathForTarget,
   resolveAgentScopeSettings,
   terminalSessionForSurface,
@@ -821,7 +821,7 @@ export function configureLocalOrchestration({
           await orchestrationPtyHost.waitForInputReady(ref);
           await localTargetServices.terminal.sendText(
             session.id,
-            `${formatAgentCommandForShell([launch.command, ...launch.args])}\r`
+            `${formatLocalAgentCommand(launch)}\r`
           );
         }
       };

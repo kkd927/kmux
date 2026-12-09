@@ -992,6 +992,9 @@ export function createAppRuntime(options: AppRuntimeOptions): AppRuntime {
         if (!surface || !pane || !workspaceId) {
           continue;
         }
+        // A restored session retains its ID but starts a new PTY generation.
+        session.authToken = makeId("auth");
+        restoredStateChanged = true;
         runEffects(
           [
             {

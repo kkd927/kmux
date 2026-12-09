@@ -322,13 +322,8 @@ function mapTerminalControlResult(value: unknown): unknown {
 function resolveLivePaneIdForStableTarget(
   state: AppState,
   params: SurfaceScopedPaneParams,
-  authToken?: string
+  authSurfaceId?: string
 ): string | undefined {
-  const authSurfaceId = authToken
-    ? Object.values(state.sessions).find(
-        (session) => session.authToken === authToken
-      )?.surfaceId
-    : undefined;
   const candidateSurfaceIds = [
     params.surfaceId,
     params.sessionId ? state.sessions[params.sessionId]?.surfaceId : undefined,
@@ -346,6 +341,7 @@ function resolveLivePaneIdForStableTarget(
 }
 
 interface SocketServerOptions {
+  authenticatedSessionId?: (token: string) => string | undefined;
   resolvePeerPid?: (socket: Socket) => Promise<number>;
   socketPath: string;
   getState?: () => AppState;
@@ -535,12 +531,13 @@ export class KmuxSocketServer {
       const parsedEnvelope = envelope;
       const runtime = this.getRuntime();
       const state = runtime.getState();
+      const sessionId = parsedEnvelope.authToken
+        ? this.options.authenticatedSessionId?.(parsedEnvelope.authToken)
+        : undefined;
+      const session = sessionId ? state.sessions[sessionId] : undefined;
       const allowed =
         state.settings.socketMode === "allowAll" ||
-        (state.settings.socketMode === "kmuxOnly" &&
-          Object.values(state.sessions).some(
-            (session) => session.authToken === parsedEnvelope.authToken
-          ));
+        (state.settings.socketMode === "kmuxOnly" && session);
 
       if (!allowed) {
         this.reply(socket, parsedEnvelope.id, undefined, {
@@ -556,7 +553,7 @@ export class KmuxSocketServer {
         parsedEnvelope.id,
         parsedEnvelope.authToken
       );
-      const result = this.route(request, runtime, socket);
+      const result = this.route(request, runtime, socket, session);
       if (isPromiseLike(result)) {
         void Promise.resolve(result).then(
           (resolved) => this.reply(socket, request.id, resolved),
@@ -609,7 +606,8 @@ export class KmuxSocketServer {
   private route(
     request: ParsedSocketRequest,
     runtime: SocketServerRuntime,
-    socket: Socket
+    socket: Socket,
+    session?: AppState["sessions"][string]
   ): unknown {
     const state = runtime.getState();
     const activeWorkspaceId =
@@ -622,11 +620,6 @@ export class KmuxSocketServer {
       if (!runtime.handleOrchestration) {
         throw new Error("orchestration Runtime is unavailable");
       }
-      const session = request.authToken
-        ? Object.values(state.sessions).find(
-            (candidate) => candidate.authToken === request.authToken
-          )
-        : undefined;
       if (request.authToken && !session) {
         throw new Error("orchestration session authentication is invalid");
       }
@@ -741,7 +734,7 @@ export class KmuxSocketServer {
             resolveLivePaneIdForStableTarget(
               state,
               request.params,
-              request.authToken
+              session?.surfaceId
             ) ??
             request.params.paneId ??
             activePane.id,
@@ -856,11 +849,7 @@ export class KmuxSocketServer {
             KMUX_SESSION_ID: request.params.sessionId
           }
         );
-        const authenticatedSessionId = request.authToken
-          ? Object.values(state.sessions).find(
-              (candidate) => candidate.authToken === request.authToken
-            )?.id
-          : undefined;
+        const authenticatedSessionId = session?.id;
         const onAgentHook = runtime.onAgentHook;
         if (onAgentHook) {
           setImmediate(() => {

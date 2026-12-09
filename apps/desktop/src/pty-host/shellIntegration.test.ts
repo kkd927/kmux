@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import {
   chmodSync,
@@ -36,6 +36,7 @@ const ISOLATED_CHILD_ENV_KEYS = [
   "KMUX_AGENT_HOOK_TRANSPORT",
   "KMUX_AGENT_WRAPPER_BIN_DIR",
   "KMUX_AUTH_TOKEN",
+  "KMUX_CLI_SESSION_FILE",
   "KMUX_DEBUG_LOG_PATH",
   "KMUX_SOCKET_PATH",
   "KMUX_USE_CODEX_HOOKS"
@@ -1104,6 +1105,40 @@ describe("shell integration launch preparation", () => {
     },
     SPAWNED_WRAPPER_TEST_TIMEOUT_MS
   );
+
+  it("passes only the session file reference into the Codex tool shell configuration", () => {
+    const root = mkdtempSync(join(tmpdir(), "kmux-codex-launch-"));
+    try {
+      const wrapperDir = join(root, "wrappers");
+      writeAgentWrapperBinaries(wrapperDir);
+      writeFileSync(join(root, "codex"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', {
+        mode: 0o755
+      });
+      const sessionFile = join(root, "worker session.json");
+      const stdout = execFileSync(
+        join(wrapperDir, "codex"),
+        ["resume", "thread"],
+        {
+          encoding: "utf8",
+          env: isolatedChildEnv({
+            HOME: root,
+            PATH: root + ":/usr/bin:/bin",
+            KMUX_CLI_SESSION_FILE: sessionFile,
+            KMUX_AUTH_TOKEN: "private-worker-token"
+          })
+        }
+      );
+      const args = stdout.trimEnd().split("\n");
+      const setting =
+        "shell_environment_policy.set.KMUX_CLI_SESSION_FILE=" + sessionFile;
+      expect(args).toContain(setting);
+      expect(args[args.indexOf(setting) - 1]).toBe("--config");
+      expect(args.slice(-2)).toEqual(["resume", "thread"]);
+      expect(stdout).not.toContain("private-worker-token");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it(
     "forces Codex to use osc9 notifications unless the caller overrides it",

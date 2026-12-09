@@ -233,8 +233,8 @@ export type PtyEvent =
       title?: string;
       message?: string;
     }
-  | { type: "exit"; payload: SurfaceExitPayload }
-  | { type: "error"; sessionId?: Id; message: string };
+  | { type: "exit"; runtimeEpoch?: Id; payload: SurfaceExitPayload }
+  | { type: "error"; runtimeEpoch?: Id; sessionId?: Id; message: string };
 
 export function resolveDefaultShellArgs(
   shellPath: string | undefined,

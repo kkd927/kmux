@@ -59,12 +59,16 @@ function createTestSocketServer(
   socketPath: string,
   state = createInitialState("/bin/zsh"),
   handleOrchestration?: (request: unknown, principal: string) => unknown,
-  resolvePeerPid?: (socket: Socket) => Promise<number>
+  resolvePeerPid?: (socket: Socket) => Promise<number>,
+  authenticatedSessionId = (token: string) =>
+    Object.values(state.sessions).find((session) => session.authToken === token)
+      ?.id
 ): KmuxSocketServer {
   state.settings.socketMode = "allowAll";
   const activeWorkspaceId =
     state.windows[state.activeWindowId].activeWorkspaceId;
   return new KmuxSocketServer({
+    authenticatedSessionId,
     socketPath,
     getState: () => state,
     dispatch: vi.fn(),
@@ -104,6 +108,41 @@ describe("kmux socket server startup", () => {
 
     try {
       expect(statSync(join(tempDir, "runtime")).mode & 0o777).toBe(0o700);
+    } finally {
+      await server.stop();
+    }
+  });
+
+  it("requires a live PTY credential even when the session is still in app state", async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), "kmux-socket-auth-"));
+    tempDirs.push(tempDir);
+    const state = createInitialState("/bin/zsh");
+    const session = Object.values(state.sessions)[0]!;
+    const live = new Map([[session.authToken, session.id]]);
+    const socketPath = join(tempDir, "control.sock");
+    const server = createTestSocketServer(
+      socketPath,
+      state,
+      undefined,
+      undefined,
+      (token) => live.get(token)
+    );
+    state.settings.socketMode = "kmuxOnly";
+    const request = {
+      jsonrpc: "2.0",
+      id: "current",
+      method: "workspace.current",
+      params: { authToken: session.authToken }
+    };
+    await server.start();
+    try {
+      expect(
+        (await sendSocketMessage(socketPath, request)).result
+      ).toBeDefined();
+      live.clear();
+      expect(
+        (await sendSocketMessage(socketPath, request)).error
+      ).toMatchObject({ message: "Socket access denied for current mode" });
     } finally {
       await server.stop();
     }

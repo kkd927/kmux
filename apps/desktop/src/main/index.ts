@@ -22,6 +22,7 @@ import {
   createAgentModelCatalog,
   normalizeBuiltinAgentScopeSettings,
   resolveBuiltinAgentSkillPlacement,
+  formatLocalAgentCommand,
   resolveBuiltinAgentResumePolicy,
   resolvedAgentCommandIsAvailable
 } from "@kmux/agents/builtin-runtime";
@@ -32,7 +33,6 @@ import {
 } from "@kmux/proto";
 
 import {
-  formatAgentCommandForShell,
   resolveAgentScopeSettings,
   resolveSurfaceDiagnosticCaptureEnabled,
   terminalRuntimeMetadataForSurface,
@@ -370,6 +370,7 @@ async function bootstrap(): Promise<void> {
     supportsDock: platformRuntime.desktop.supportsDock
   });
   socketServer = new KmuxSocketServer({
+    authenticatedSessionId: (token) => ptyHost?.authenticatedSessionId(token),
     resolvePeerPid: (socket) =>
       socketPeerPid(
         join(
@@ -651,10 +652,7 @@ async function bootstrap(): Promise<void> {
         return undefined;
       }
       return {
-        initialInput: `${formatAgentCommandForShell([
-          policy.command,
-          ...policy.args
-        ])}\r`
+        initialInput: `${formatLocalAgentCommand(policy)}\r`
       };
     },
     nativeNotificationIdentity,

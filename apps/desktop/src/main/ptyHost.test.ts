@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { buildShellLaunchPolicy } from "./shellEnvironment";
+import type { DesktopPtySpawnRequest } from "../shared/ptyProtocol";
 import { EventEmitter } from "node:events";
 
 import type { MessagePortMain, UtilityProcess } from "electron";
@@ -600,6 +603,71 @@ describe("resolvePtyHostLaunchOptions", () => {
       expect(fakeChild.kill).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("revokes credentials and removes the file on host loss without invalidating the replacement", () => {
+    const post = vi.fn<(request: DesktopPtySpawnRequest) => void>();
+    const first = createFakeUtilityProcess(post as (message: unknown) => void);
+    const replacement = createFakeUtilityProcess(
+      post as (message: unknown) => void
+    );
+    const manager = new PtyHostManager(
+      vi.fn().mockReturnValueOnce(first).mockReturnValue(replacement)
+    );
+    const spawn = (epoch: string, token: string) => {
+      manager.send({
+        type: "spawn",
+        spec: {
+          sessionId: "session",
+          surfaceId: "surface",
+          runtimeEpoch: epoch,
+          workspaceId: "workspace",
+          launch: {},
+          cols: 80,
+          rows: 24,
+          env: { KMUX_AUTH_TOKEN: token }
+        },
+        shellLaunchPolicy: buildShellLaunchPolicy({
+          defaultShellPath: "/bin/sh",
+          socketPath: "/tmp/fixture.sock",
+          nodePath: process.execPath,
+          agentHookBinDir: "/tmp/hooks",
+          agentWrapperBinDir: "/tmp/wrappers",
+          profile: {
+            defaultArgs: "none",
+            stripManagedEnv: false,
+            integrationMode: "none"
+          }
+        })
+      });
+      return post.mock.lastCall![0].spec.env.KMUX_CLI_SESSION_FILE!;
+    };
+    manager.start();
+    try {
+      const oldFile = spawn("old", "old-token");
+      expect(existsSync(oldFile)).toBe(true);
+      expect(manager.authenticatedSessionId("old-token")).toBe("session");
+      first.emit("exit", 1);
+      expect(manager.authenticatedSessionId("old-token")).toBeUndefined();
+      expect(existsSync(oldFile)).toBe(false);
+
+      const newFile = spawn("new", "new-token");
+      const staleExit = {
+        type: "exit",
+        runtimeEpoch: "old",
+        payload: { sessionId: "session" }
+      };
+      first.emit("message", staleExit);
+      replacement.emit("message", staleExit);
+      expect(manager.authenticatedSessionId("new-token")).toBe("session");
+      expect(existsSync(newFile)).toBe(true);
+      replacement.emit("message", { ...staleExit, runtimeEpoch: "new" });
+      expect(manager.authenticatedSessionId("new-token")).toBeUndefined();
+      expect(existsSync(newFile)).toBe(false);
+    } finally {
+      replacement.emit("exit", 0);
+      first.emit("exit", 0);
     }
   });
 

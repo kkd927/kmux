@@ -8,6 +8,7 @@ import {
 } from "@kmux/core";
 import {
   builtinAgentDescriptor,
+  formatLocalAgentCommand,
   resolveBuiltinAgentResumePolicy
 } from "@kmux/agents/builtin-runtime";
 import type {
@@ -319,7 +320,7 @@ function toExternalSession(
       ...(cwd === undefined ? {} : { cwd }),
       launch: {
         ...(cwd === undefined ? {} : { cwd }),
-        initialInput: `${formatAgentCommandForShell(command)}\r`,
+        initialInput: `${entry.target.kind === "local" ? formatLocalAgentCommand(policy) : formatAgentCommandForShell(command)}\r`,
         title
       }
     });

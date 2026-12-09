@@ -15,9 +15,7 @@ import {
   type JsonValue
 } from "@kmux/orchestration";
 
-import { resolveCliSocketPath } from "./socketPath";
-
-const SOCKET_PATH = resolveCliSocketPath({ env });
+import { resolveCliConnection } from "./socketPath";
 
 function sendRpc(
   method: string,
@@ -27,6 +25,7 @@ function sendRpc(
   } = {}
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
+    const { socketPath, authToken } = resolveCliConnection(env);
     const socket = new Socket();
     const requestId = makeId("rpc");
     let buffer = "";
@@ -56,14 +55,14 @@ function sendRpc(
       }
     };
 
-    socket.connect(SOCKET_PATH, () => {
+    socket.connect(socketPath, () => {
       const payload: JsonRpcEnvelope = {
         jsonrpc: "2.0",
         id: requestId,
         method,
         params: {
           ...params,
-          authToken: env.KMUX_AUTH_TOKEN
+          authToken
         }
       };
       socket.write(`${JSON.stringify(payload)}\n`);

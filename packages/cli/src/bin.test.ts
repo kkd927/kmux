@@ -11,9 +11,19 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { resolveCliSocketPath } from "./socketPath";
 
+// tsx registers a loader through the API deprecated in Node 26. Keep CLI stderr assertions exact.
+const CLI_TEST_LOADER_ARGS = ["--disable-warning=DEP0205", "--import", "tsx"];
 const SPAWNED_CLI_TEST_TIMEOUT_MS = 15_000;
 const macOnlyIt = process.platform === "darwin" ? it : it.skip;
 const linuxOnlyIt = process.platform === "linux" ? it : it.skip;
+
+function isolatedCliEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.KMUX_CLI_SESSION_FILE;
+  delete env.KMUX_SOCKET_PATH;
+  delete env.KMUX_AUTH_TOKEN;
+  return env;
+}
 
 describe("kmux cli socket path resolution", () => {
   it("prefers KMUX_SOCKET_PATH over platform defaults", () => {
@@ -102,10 +112,10 @@ describe("kmux native worker-start", () => {
       const run = async (extra: string[], commandArgs: string[] = baseArgs) => {
         const child = spawn(
           process.execPath,
-          ["--import", "tsx", cliEntry, ...commandArgs, ...extra],
+          [...CLI_TEST_LOADER_ARGS, cliEntry, ...commandArgs, ...extra],
           {
             env: {
-              ...process.env,
+              ...isolatedCliEnv(),
               KMUX_SOCKET_PATH: socketPath,
               KMUX_AUTH_TOKEN: "fixture-session"
             },
@@ -220,10 +230,10 @@ describe("kmux durable mailbox CLI", () => {
       const run = async (args: string[]) => {
         const child = spawn(
           process.execPath,
-          ["--import", "tsx", cliEntry, "orchestration", ...args],
+          [...CLI_TEST_LOADER_ARGS, cliEntry, "orchestration", ...args],
           {
             env: {
-              ...process.env,
+              ...isolatedCliEnv(),
               KMUX_SOCKET_PATH: socketPath,
               KMUX_AUTH_TOKEN: "fixture-session"
             },
@@ -397,11 +407,11 @@ describe("kmux cli agent hook forwarding", () => {
     try {
       const child = spawn(
         process.execPath,
-        ["--import", "tsx", cliEntry, "workspace", "current"],
+        [...CLI_TEST_LOADER_ARGS, cliEntry, "workspace", "current"],
         {
           cwd: fileURLToPath(new URL("../../..", import.meta.url)),
           env: {
-            ...process.env,
+            ...isolatedCliEnv(),
             ...env,
             HOME: homeDir,
             KMUX_SOCKET_PATH: undefined,
@@ -490,11 +500,11 @@ describe("kmux cli agent hook forwarding", () => {
         const startedAt = Date.now();
         const child = spawn(
           process.execPath,
-          ["--import", "tsx", cliEntry, "agent", "hook", "codex", "Stop"],
+          [...CLI_TEST_LOADER_ARGS, cliEntry, "agent", "hook", "codex", "Stop"],
           {
             cwd: fileURLToPath(new URL("../../..", import.meta.url)),
             env: {
-              ...process.env,
+              ...isolatedCliEnv(),
               KMUX_SOCKET_PATH: socketPath,
               KMUX_WORKSPACE_ID: "workspace_1",
               KMUX_SURFACE_ID: "surface_1",
@@ -627,8 +637,7 @@ describe("kmux cli agent hook forwarding", () => {
         const child = spawn(
           process.execPath,
           [
-            "--import",
-            "tsx",
+            ...CLI_TEST_LOADER_ARGS,
             cliEntry,
             "surface",
             "split",
@@ -640,7 +649,7 @@ describe("kmux cli agent hook forwarding", () => {
           {
             cwd: fileURLToPath(new URL("../../..", import.meta.url)),
             env: {
-              ...process.env,
+              ...isolatedCliEnv(),
               KMUX_SOCKET_PATH: socketPath,
               KMUX_SURFACE_ID: "surface_live",
               KMUX_SESSION_ID: "session_live"
@@ -730,10 +739,10 @@ describe("kmux cli agent hook forwarding", () => {
       const runCli = async (args: string[]): Promise<string> => {
         const child = spawn(
           process.execPath,
-          ["--import", "tsx", cliEntry, ...args],
+          [...CLI_TEST_LOADER_ARGS, cliEntry, ...args],
           {
             cwd: fileURLToPath(new URL("../../..", import.meta.url)),
-            env: { ...process.env, KMUX_SOCKET_PATH: socketPath },
+            env: { ...isolatedCliEnv(), KMUX_SOCKET_PATH: socketPath },
             stdio: ["ignore", "pipe", "pipe"]
           }
         );
@@ -835,8 +844,7 @@ describe("kmux cli agent hook forwarding", () => {
       const child = spawn(
         process.execPath,
         [
-          "--import",
-          "tsx",
+          ...CLI_TEST_LOADER_ARGS,
           cliEntry,
           "agent",
           "hook",
@@ -846,7 +854,7 @@ describe("kmux cli agent hook forwarding", () => {
         {
           cwd: fileURLToPath(new URL("../../..", import.meta.url)),
           env: {
-            ...process.env,
+            ...isolatedCliEnv(),
             KMUX_SOCKET_PATH: join(socketDir, "missing.sock")
           },
           stdio: ["pipe", "pipe", "pipe"]
@@ -916,10 +924,10 @@ describe("saved Workflow CLI", () => {
       const run = async (args: string[]) => {
         const child = spawn(
           process.execPath,
-          ["--import", "tsx", cli, "workflow", ...args],
+          [...CLI_TEST_LOADER_ARGS, cli, "workflow", ...args],
           {
             env: {
-              ...process.env,
+              ...isolatedCliEnv(),
               KMUX_SOCKET_PATH: socketPath,
               KMUX_AUTH_TOKEN: "caller-token"
             },

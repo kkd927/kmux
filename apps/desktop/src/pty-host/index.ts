@@ -371,6 +371,7 @@ const sessionScheduler = new FairSessionScheduler({
     });
     send({
       type: "error",
+      runtimeEpoch: record?.runtimeEpoch,
       sessionId,
       message: `terminal mutation failed: ${
         error instanceof Error ? error.message : String(error)
@@ -1182,11 +1183,13 @@ function spawnSession(request: Extract<PtyRequest, { type: "spawn" }>): void {
     const errorMessage = error instanceof Error ? error.message : String(error);
     send({
       type: "error",
+      runtimeEpoch: request.spec.runtimeEpoch,
       sessionId: request.spec.sessionId,
       message: `session spawn failed for ${preparedLaunch.shellPath}: ${errorMessage}`
     });
     send({
       type: "exit",
+      runtimeEpoch: request.spec.runtimeEpoch,
       payload: {
         surfaceId: request.spec.surfaceId,
         sessionId: request.spec.sessionId
@@ -2331,6 +2334,7 @@ function finalizeSessionExit(record: SessionRuntime, exitCode?: number): void {
   record.commandCapture = undefined;
   send({
     type: "exit",
+    runtimeEpoch: record.runtimeEpoch,
     payload: {
       surfaceId: record.surfaceId,
       sessionId: record.sessionId,

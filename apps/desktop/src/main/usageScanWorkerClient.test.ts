@@ -160,11 +160,13 @@ describe("usage scan worker launch", () => {
         client.sessions.resolveExternalAgentSession("codex:worker-session")
       ).toMatchObject({
         launch: {
-          initialInput: `${formatAgentCommandForShell([
-            process.execPath,
-            "resume",
-            "worker-session"
-          ])}\r`
+          initialInput: expect.stringContaining(
+            formatAgentCommandForShell([
+              process.execPath,
+              "resume",
+              "worker-session"
+            ])
+          )
         }
       });
 

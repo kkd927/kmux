@@ -11,7 +11,10 @@ import { basename, join } from "node:path";
 
 import { AGENT_HOOK_RPC_TIMEOUT_MS } from "@kmux/proto";
 import { GENERATED_AGENT_HOOK_RESPONSES } from "@kmux/agents/generated-hook-responses";
-import { GENERATED_AGENT_COMMAND_WRAPPERS } from "@kmux/agents/generated-command-wrappers";
+import {
+  CLI_SESSION_CONFIG_ARGS,
+  GENERATED_AGENT_COMMAND_WRAPPERS
+} from "@kmux/agents/generated-command-wrappers";
 import type { ResolvedAgentCommandWrapperDefinition } from "@kmux/agents";
 
 import { MAX_DIAGNOSTICS_LOG_BYTES } from "../shared/diagnostics";
@@ -1549,6 +1552,9 @@ function buildVersionGatedAgentWrapperScript(
     "fi",
     'if ! kmux_has_notification_method_override "$@"; then',
     `  set -- --config tui.notification_method=${wrapperPolicy.notificationMethod} "$@"`,
+    "fi",
+    'if [ -n "${KMUX_CLI_SESSION_FILE:-}" ]; then',
+    `  set -- ${CLI_SESSION_CONFIG_ARGS} "$@"`,
     "fi",
     'exec "$KMUX_REAL_AGENT" "$@"',
     ""

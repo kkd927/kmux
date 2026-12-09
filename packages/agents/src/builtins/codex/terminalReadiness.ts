@@ -13,9 +13,24 @@ export function classifyCodexTerminalReadiness(
   const compact = (line: string) => line.replace(/\s/gu, "").toLowerCase();
   const footer = lines
     .slice(composer + 1)
-    .map(compact)
+    .map((line) => line.trim())
     .filter(Boolean);
-  if (!footer.every(isCodexFooterRow)) return null;
+  const statusRow = footer.findIndex((row) =>
+    codexCwdStatus.test(compact(row))
+  );
+  const hintRow = footer.findIndex((row) => codexAgentsHint.test(compact(row)));
+  if (
+    !footer.every(
+      (row, index) =>
+        isCodexFooterRow(compact(row)) ||
+        // A narrow pane can wrap the cwd between the status and shortcut rows.
+        (statusRow >= 0 &&
+          index > statusRow &&
+          index < hintRow &&
+          /^[\p{L}\p{M}\p{N}._~/@%+=-]+$/u.test(row))
+    )
+  )
+    return null;
 
   const above = lines.slice(0, composer).map(compact).filter(Boolean);
   const status = above.findLast(
@@ -38,12 +53,17 @@ export function classifyCodexTerminalReadiness(
   return { state: "ready" };
 }
 
+const codexCwdStatus = /[·∙](?:\/|~)/u;
+const codexAgentsHint =
+  /^←foragents(?:·\?forshortcuts)?(?:⚠\d+warnings?(?:·f2toview)?)?$/u;
+
 function isCodexFooterRow(line: string): boolean {
   return (
     line.startsWith("?forshortcuts") ||
+    codexAgentsHint.test(line) ||
     /\d+%contextleft/u.test(line) ||
     // New Codex versions put model/effort and cwd on their own status row.
-    /[·∙](?:\/|~)/u.test(line) ||
+    codexCwdStatus.test(line) ||
     /^⚠.*(?:limit|warning)/u.test(line)
   );
 }

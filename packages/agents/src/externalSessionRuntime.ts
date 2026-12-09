@@ -13,6 +13,7 @@ import type {
   SessionLaunchConfig
 } from "@kmux/proto";
 
+import { formatLocalAgentCommand } from "./localAgentCommand";
 import type { ResolvedAgentLaunchPolicy } from "./command";
 import type {
   AgentCatalog,
@@ -331,10 +332,7 @@ function toResumeSpec(
     ...(record.cwd === undefined ? {} : { cwd: record.cwd }),
     launch: {
       ...(record.cwd === undefined ? {} : { cwd: record.cwd }),
-      initialInput: `${formatAgentCommandForShell([
-        policy.command,
-        ...policy.args
-      ])}\r`,
+      initialInput: `${formatLocalAgentCommand(policy)}\r`,
       title: record.title
     }
   };
