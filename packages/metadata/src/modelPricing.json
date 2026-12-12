@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 13,
-  "publishedAt": "2026-12-03T00:00:00.000Z",
-  "revision": "b0703d728604ba04810571a0b9f8daa08ffa906563c62721efe9aa62c30c8f1e",
+  "catalogVersion": 14,
+  "publishedAt": "2026-12-11T00:00:00.000Z",
+  "revision": "e94c14cb3cb6e9043251d90dc107bab0ec3a099f24dddfd1319698a8008f244b",
   "models": {
     "claude": {
       "standard": [
@@ -425,30 +425,6 @@
           "cacheReadCostPerMillionTokens": 0.125
         },
         {
-          "modelId": "gpt-5",
-          "inputCostPerMillionTokens": 1.25,
-          "outputCostPerMillionTokens": 10,
-          "cacheReadCostPerMillionTokens": 0.125
-        },
-        {
-          "modelId": "gpt-5-mini",
-          "inputCostPerMillionTokens": 0.25,
-          "outputCostPerMillionTokens": 2,
-          "cacheReadCostPerMillionTokens": 0.025
-        },
-        {
-          "modelId": "gpt-5-nano",
-          "inputCostPerMillionTokens": 0.05,
-          "outputCostPerMillionTokens": 0.4,
-          "cacheReadCostPerMillionTokens": 0.005
-        },
-        {
-          "modelId": "gpt-5-pro",
-          "inputCostPerMillionTokens": 15,
-          "outputCostPerMillionTokens": 120,
-          "cacheReadCostPerMillionTokens": 0
-        },
-        {
           "modelId": "gpt-4.1",
           "inputCostPerMillionTokens": 2,
           "outputCostPerMillionTokens": 8,
@@ -471,18 +447,6 @@
           "inputCostPerMillionTokens": 2.5,
           "outputCostPerMillionTokens": 10,
           "cacheReadCostPerMillionTokens": 1.25
-        },
-        {
-          "modelId": "o3-pro",
-          "inputCostPerMillionTokens": 20,
-          "outputCostPerMillionTokens": 80,
-          "cacheReadCostPerMillionTokens": 0
-        },
-        {
-          "modelId": "o3",
-          "inputCostPerMillionTokens": 2,
-          "outputCostPerMillionTokens": 8,
-          "cacheReadCostPerMillionTokens": 0.5
         }
       ],
       "fast": [
@@ -646,18 +610,6 @@
           "cacheReadCostPerMillionTokens": 0.25
         },
         {
-          "modelId": "gpt-5",
-          "inputCostPerMillionTokens": 2.5,
-          "outputCostPerMillionTokens": 20,
-          "cacheReadCostPerMillionTokens": 0.25
-        },
-        {
-          "modelId": "gpt-5-mini",
-          "inputCostPerMillionTokens": 0.45,
-          "outputCostPerMillionTokens": 3.6,
-          "cacheReadCostPerMillionTokens": 0.045
-        },
-        {
           "modelId": "gpt-4.1",
           "inputCostPerMillionTokens": 3.5,
           "outputCostPerMillionTokens": 14,
@@ -680,12 +632,6 @@
           "inputCostPerMillionTokens": 4.25,
           "outputCostPerMillionTokens": 17,
           "cacheReadCostPerMillionTokens": 2.125
-        },
-        {
-          "modelId": "o3",
-          "inputCostPerMillionTokens": 3.5,
-          "outputCostPerMillionTokens": 14,
-          "cacheReadCostPerMillionTokens": 0.875
         }
       ]
     },
